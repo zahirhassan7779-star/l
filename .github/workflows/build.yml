@@ -1,0 +1,36 @@
+name: Build Car Music Player
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get ScriptHookVDotNet3.dll
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force lib | Out-Null
+          Invoke-WebRequest -Uri "https://github.com/scripthookvdotnet/scripthookvdotnet/releases/download/v3.6.0/ScriptHookVDotNet.zip" -OutFile shvdn.zip
+          Expand-Archive shvdn.zip -DestinationPath shvdn -Force
+          Copy-Item shvdn\ScriptHookVDotNet3.dll lib\ScriptHookVDotNet3.dll
+
+      - name: Build
+        run: dotnet build MusicPlayer.csproj -c Release
+
+      - name: Collect output
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force READY\scripts | Out-Null
+          Copy-Item bin\Release\net48\CarMusicPlayer.dll READY\scripts\
+          Copy-Item bin\Release\net48\NAudio*.dll READY\scripts\
+          New-Item -ItemType Directory -Force READY\scripts\MusicPlayer\Songs | Out-Null
+          Set-Content READY\scripts\MusicPlayer\Songs\PUT_SONGS_HERE.txt "Put your mp3 / audio / video files in this folder."
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CarMusicPlayer
+          path: READY
